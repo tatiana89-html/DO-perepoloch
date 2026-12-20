@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Орфографический переполох</title>
+    <style>
+        /* === БАЗОВЫЕ НАСТРОЙКИ === */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: #1a1a2e;
+            font-family: 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* === КОНТЕЙНЕР ИГРЫ (подогнан под ваши фоны 1642×941) === */
+        #game-container {
+            width: 1642px;
+            height: 941px;
+            position: absolute;
+            transform-origin: center center;
+            background-color: #2F4F4F;
+            overflow: hidden;
+            box-shadow: 0 0 50px rgba(0,0,0,0.5);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .highlight {
+            color: #d32f2f;
+            font-weight: 900;
+            text-shadow: 0 0 5px rgba(211, 47, 47, 0.3);
+        }
+
+        /* === ЭКРАН 1: СТАРТ === */
+        #start-screen {
+            width: 100%;
+            height: 100%;
+            background: url('images/start.png') no-repeat center center;
+            background-size: 100% 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: center;
+            padding: 40px 100px;
+            position: relative;
+        }
+
+        /* ИЗМЕНЕНИЕ: Эльф поднят выше (bottom увеличен с 290px до 420px) */
+        .start-elf {
+            width: 320px;
+            height: 320px;
+            position: absolute;
+            right: calc(50% - 340px);
+            bottom: 420px;
+        }
+
+        .start-elf img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            animation: sway 3s ease-in-out infinite;
+        }
+
+        /* Нижний блок растянут на всю ширину, по центру */
+        .start-content {
+            width: 100%;
+            text-align: center;
+            color: #fff;
+            text-shadow: 2px 2px 8px rgba(0,0,0,0.8);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .title-plaque {
+            background: linear-gradient(to bottom, #800020, #5a0016);
+            border: 4px solid #FFD700;
+            border-radius: 80px;
+            padding: 15px 55px;
+            display: inline-block;
+            margin-bottom: 25px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+        }
+
+        .title-plaque h1 {
+            font-size: 54px;
+            color: #FFD700;
+            font-weight: 800;
+            letter-spacing: 2px;
+            margin: 0;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        /* Прямоугольник с засветлённым фоном 70% */
+        .start-content p {
+            font-size: 22px;
+            line-height: 1.4;
+            margin-bottom: 25px;
+            background: rgba(255, 255, 255, 0.7);
+            border: 2px solid rgba(218, 165, 32, 0.5);
+            border-radius: 15px;
+            color: #3e2723;
+            text-shadow: 1px 1px 2px rgba(255,255,255,0.6);
+            padding: 18px 35px;
+            font-weight: 600;
+            max-width: 900px;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .start-btn {
+            padding: 18px 55px;
+            font-size: 32px;
+            font-weight: bold;
+            color: #fff;
+            background: linear-gradient(to bottom, #800020, #5a0016);
+            border: 3px solid #FFD700;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.3);
+        }
+
+        .start-btn:hover {
+            transform: scale(1.05);
+        }
+
+        /* === ЭКРАН 2: ИГРОВОЙ === */
+        #game-screen {
+            width: 100%;
+            height: 100%;
+            background: url('images/bg.png') no-repeat center center;
+            background-size: 100% 100%;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .top-panel {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 40px;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.5), transparent);
+            z-index: 10;
+        }
+
+        .score-display {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 38px;
+            color: #FFD700;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+        }
+
+        .score-display img {
+            width: 60px;
+            height: 60px;
+            object-fit: contain;
+        }
+
+        .top-controls {
+            display: flex;
+            gap: 15px;
+        }
+
+        .control-btn {
+            width: 55px;
+            height: 55px;
+            border-radius: 50%;
+            border: 3px solid #FFD700;
+            background: rgba(255, 255, 255, 0.9);
+            cursor: pointer;
+            font-size: 26px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s;
+        }
+
+        .control-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .game-main-area {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 30px;
+            padding: 0 30px 30px 30px;
+        }
+
+        /* Левая колонка: эльф + диалог */
+        .left-column {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        .dialog-box {
+            width: 400px;
+            height: 300px;
+            background: url('images/dialog.png') no-repeat center center;
+            background-size: contain;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 70px 60px;
+            font-size: 24px;
+            color: #3e2723;
+            font-weight: bold;
+            line-height: 1.3;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .dialog-box.visible {
+            opacity: 1;
+        }
+
+        .elf-container {
+            width: 350px;
+            height: 350px;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .elf-image {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            transition: opacity 0.3s ease;
+            animation: sway 3s ease-in-out infinite;
+        }
+
+        /* Правая часть: свиток с заданием */
+        .scroll-area {
+            width: 900px;
+            height: 675px;
+            background: url('images/scroll.png') no-repeat center center;
+            background-size: contain;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 190px 70px 60px 70px;
+            position: relative;
+        }
+
+        /* Инструкция на бордовой плашке */
+        .task-instruction {
+            background: linear-gradient(to bottom, #800020, #5a0016);
+            border: 3px solid #FFD700;
+            border-radius: 50px;
+            padding: 10px 40px;
+            font-size: 28px;
+            color: #FFD700;
+            font-weight: bold;
+            margin-bottom: 25px;
+            text-align: center;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.3);
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+        }
+
+        /* Карточки — маленькие, под размер слова, две в ряд, третья снизу по центру */
+        .options-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            width: 100%;
+            max-width: 450px;
+        }
+
+        .option-card {
+            background: linear-gradient(to bottom, #FFF8DC, #F5DEB3);
+            border: 3px solid #DAA520;
+            border-radius: 12px;
+            padding: 8px 18px;
+            font-size: 26px;
+            color: #3e2723;
+            font-weight: bold;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+            flex: 0 0 auto;
+            min-width: 120px;
+        }
+
+        .option-card:hover:not(.disabled) {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 16px rgba(218, 165, 32, 0.4);
+            border-color: #FFD700;
+        }
+
+        .option-card.correct {
+            background: linear-gradient(to bottom, #e8f5e9, #c8e6c9);
+            border-color: #4caf50;
+            color: #2e7d32;
+            animation: pulseGreen 0.5s ease;
+        }
+
+        .option-card.wrong {
+            background: linear-gradient(to bottom, #ffebee, #ffcdd2);
+            border-color: #f44336;
+            color: #c62828;
+            animation: shake 0.5s ease;
+        }
+
+        .option-card.disabled {
+            cursor: default;
+            opacity: 0.8;
+        }
+
+        .feedback-area {
+            margin-top: 15px;
+            text-align: center;
+            width: 100%;
+            opacity: 0;
+            transition: opacity 0.5s;
+        }
+
+        .feedback-area.visible {
+            opacity: 1;
+        }
+
+        .feedback-text {
+            font-size: 28px;
+            color: #5d4037;
+            margin-bottom: 8px;
+            line-height: 1.4;
+        }
+
+        .feedback-note {
+            font-size: 22px;
+            color: #8d6e63;
+            font-style: italic;
+            margin-top: 6px;
+        }
+
+        .next-btn {
+            margin-top: 15px;
+            padding: 12px 40px;
+            font-size: 26px;
+            font-weight: bold;
+            color: #fff;
+            background: linear-gradient(to bottom, #4caf50, #388e3c);
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.2);
+            transition: transform 0.2s;
+            display: none;
+        }
+
+        .next-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .sparkle-effect {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 250px;
+            height: 187px;
+            background: url('images/sparkle.png') no-repeat center center;
+            background-size: contain;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .sparkle-effect.animate {
+            animation: sparkleAnim 1s ease-out forwards;
+        }
+
+        /* === ЭКРАН 3: ФИНАЛ === */
+        #end-screen {
+            width: 100%;
+            height: 100%;
+            background: url('images/final.png') no-repeat center center;
+            background-size: 100% 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            position: relative;
+        }
+
+        /* Прозрачность плашки 70% */
+        .end-panel {
+            background: rgba(255, 248, 220, 0.7);
+            border: 4px solid #DAA520;
+            border-bottom: none;
+            border-radius: 30px 30px 0 0;
+            padding: 30px 50px 40px;
+            width: 100%;
+            max-width: 100%;
+            text-align: center;
+            box-shadow: 0 -10px 30px rgba(0,0,0,0.3);
+            animation: fadeInUp 1s ease;
+        }
+
+        .end-panel h2 {
+            font-size: 50px;
+            color: #800020;
+            margin-bottom: 15px;
+        }
+
+        .end-panel p {
+            font-size: 28px;
+            color: #3e2723;
+            margin-bottom: 12px;
+            line-height: 1.4;
+        }
+
+        .end-buttons {
+            display: flex;
+            gap: 25px;
+            justify-content: center;
+            margin-top: 25px;
+        }
+
+        .end-btn {
+            padding: 18px 45px;
+            font-size: 28px;
+            font-weight: bold;
+            color: #fff;
+            background: linear-gradient(to bottom, #800020, #5a0016);
+            border: 3px solid #FFD700;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .end-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .end-btn.secondary {
+            background: linear-gradient(to bottom, #2F4F4F, #1a3a3a);
+        }
+
+        /* === ОБЩАЯ КНОПКА АВТОРА (поверх всех экранов) === */
+        .author-link {
+            position: absolute;
+            bottom: 18px;
+            right: 22px;
+            z-index: 9999;
+            background: linear-gradient(to bottom, #800020, #5a0016);
+            border: 2px solid #FFD700;
+            border-radius: 30px;
+            padding: 8px 20px;
+            font-size: 16px;
+            color: #FFD700;
+            text-decoration: none;
+            font-weight: bold;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+            transition: transform 0.2s, color 0.3s;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+            pointer-events: auto;
+        }
+
+        .author-link:hover {
+            transform: scale(1.05);
+            color: #fff;
+            text-decoration: none;
+        }
+
+        /* === АНИМАЦИИ === */
+        @keyframes sway {
+            0%, 100% { transform: rotate(-2deg); }
+            50% { transform: rotate(2deg); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+
+        @keyframes pulseGreen {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.04); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes sparkleAnim {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+            50% { opacity: 1; transform: translate(-50%, -50%) scale(1.3); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(1.8); }
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fall {
+            to { transform: translateY(1000px); }
+        }
+
+        .snowflake {
+            position: absolute;
+            top: -20px;
+            background: white;
+            border-radius: 50%;
+            opacity: 0.8;
+            pointer-events: none;
+            animation: fall linear infinite;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <!-- ЭКРАН 1: СТАРТ -->
+    <div id="start-screen">
+        <!-- Эльф абсолютно позиционирован над правым углом плашки заголовка -->
+        <div class="start-elf">
+            <img src="images/elf.png" alt="Эльф" onerror="this.style.display='none'; this.parentElement.style.background='#4a7c59'; this.parentElement.style.borderRadius='20px';">
+        </div>
+        <div class="start-content">
+            <div class="title-plaque">
+                <h1>Орфографический переполох</h1>
+            </div>
+            <p>Ой-ой! Я так спешил подготовить праздничные послания, что перепутал буквы в словах. Поможешь мне найти ошибки и собрать 10 волшебных звёздочек?</p>
+            <button class="start-btn" onclick="startGame()">Помочь эльфу</button>
+        </div>
+    </div>
+
+    <!-- ЭКРАН 2: ИГРОВОЙ -->
+    <div id="game-screen" class="hidden">
+        <div class="top-panel">
+            <div class="score-display">
+                <img src="images/star.png" alt="Звезда" onerror="this.style.display='none'">
+                <span id="score-text">0 / 10</span>
+            </div>
+            <div class="top-controls">
+                <button class="control-btn" id="sound-btn" onclick="toggleSound()" title="Звук">🔊</button>
+                <button class="control-btn" onclick="toggleFullscreen()" title="Полный экран">⛶</button>
+            </div>
+        </div>
+
+        <div class="game-main-area">
+            <div class="left-column">
+                <div id="dialog-box" class="dialog-box">
+                    <span id="dialog-text">Поможешь мне найти ошибки?</span>
+                </div>
+                <div class="elf-container">
+                    <img id="game-elf" class="elf-image" src="images/elf.png" alt="Эльф" onerror="this.style.display='none'; this.parentElement.style.background='#4a7c59'; this.parentElement.style.borderRadius='20px';">
+                </div>
+            </div>
+
+            <div class="scroll-area">
+                <div class="task-instruction">Найди слово с ошибкой</div>
+                <div id="options-container" class="options-container"></div>
+                
+                <div id="feedback-area" class="feedback-area">
+                    <div id="feedback-text" class="feedback-text"></div>
+                    <div id="feedback-note" class="feedback-note"></div>
+                    <button id="next-btn" class="next-btn" onclick="nextTask()">Дальше</button>
+                </div>
+                <div id="sparkle" class="sparkle-effect"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ЭКРАН 3: ФИНАЛ -->
+    <div id="end-screen" class="hidden">
+        <div class="end-panel">
+            <h2>Отличная работа!</h2>
+            <p>Все ошибки найдены! Праздничные послания спасены!</p>
+            <p>Ты — настоящий мастер грамотности!</p>
+            <p style="font-size: 36px; color: #800020; font-weight: bold; margin-top: 15px;">
+                Собрано звёзд: <span id="final-score">10</span> из 10
+            </p>
+            <div class="end-buttons">
+                <button class="end-btn" onclick="restartGame()">Играть снова</button>
+                <button class="end-btn secondary" onclick="goToStart()">На старт</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Общая кнопка автора, поверх всех экранов -->
+    <a href="https://vk.ru/repetitor_online_nachalka" target="_blank" class="author-link">Автор: Татьяна Заболотская</a>
+</div>
+
+<script>
+    // === ДИДАКТИЧЕСКИЙ МАТЕРИАЛ ===
+    const rawTasks = [
+        { options: ["зима", "трова", "грибы"], error: "трова", correct: "трава́", check: "тра́вы", highlight: "first_a", note: "" },
+        { options: ["зима", "сады", "рика"], error: "рика", correct: "река́", check: "ре́ки", highlight: "first_e", note: "" },
+        { options: ["гребы", "звезда", "весна"], error: "гребы", correct: "грибы́", check: "гри́б", highlight: "first_i", note: "" },
+        { options: ["зима", "звизда", "моря"], error: "звизда", correct: "звезда́", check: "звёзды", highlight: "e_yo", note: "Под ударением — ё, без ударения — е" },
+        { options: ["слоны", "зема", "река"], error: "зема", correct: "зима́", check: "зи́мы", highlight: "first_i", note: "" },
+        { options: ["трава", "висна", "грибы"], error: "висна", correct: "весна́", check: "вёсны", highlight: "e_yo", note: "Под ударением — ё, без ударения — е" },
+        { options: ["соды цветут", "зима", "слоны"], error: "соды цветут", correct: "сады́ цветут", check: "са́д", highlight: "first_a", note: "Выделяется 'а' в словах «сады» и «сад»" },
+        { options: ["марской берег", "река", "звезда"], error: "марской берег", correct: "морско́й берег", check: "мо́ре", highlight: "first_o", note: "Выделяется первая 'о' в слове «морской» и 'о' в слове «море»" },
+        { options: ["весна", "сланы", "трава"], error: "сланы", correct: "слоны́", check: "сло́н", highlight: "first_o", note: "" },
+        { options: ["дажди", "грибы", "зима"], error: "дажди", correct: "дожди́", check: "до́ждь", highlight: "first_o", note: "" }
+    ];
+
+    const sadPhrases = [
+        "Хм… В этом слове нет ошибки!",
+        "Посмотри внимательнее!",
+        "Попробуй ещё раз!",
+        "У тебя обязательно получится!"
+    ];
+
+    const happyPhrases = [
+        "Отлично! Ошибка найдена!",
+        "Вот это грамотность!",
+        "Ещё одна звёздочка наша!",
+        "Спасибо за помощь!",
+        "Ты настоящий знаток русского языка!"
+    ];
+
+    const taskPhrases = [
+        "Найди слово с ошибкой!",
+        "Какое слово написано неправильно?",
+        "Где спряталась ошибка?",
+        "Будь очень внимателен!",
+        "Посмотри на каждое слово!",
+        "В одном слове есть ошибка. Найди его!"
+    ];
+
+    // === СОСТОЯНИЕ ИГРЫ ===
+    let tasks = [];
+    let currentTaskIndex = 0;
+    let score = 0;
+    let audioCtx = null;
+    let soundEnabled = true;
+
+    // === МАСШТАБИРОВАНИЕ (под базу 1642×941) ===
+    function resizeGame() {
+        const container = document.getElementById('game-container');
+        const targetWidth = 1642;
+        const targetHeight = 941;
+        const scaleX = window.innerWidth / targetWidth;
+        const scaleY = window.innerHeight / targetHeight;
+        const scale = Math.min(scaleX, scaleY);
+        
+        container.style.transform = `scale(${scale})`;
+        container.style.left = `${(window.innerWidth - targetWidth * scale) / 2}px`;
+        container.style.top = `${(window.innerHeight - targetHeight * scale) / 2}px`;
+    }
+    window.addEventListener('resize', resizeGame);
+    document.addEventListener('fullscreenchange', resizeGame);
+    document.addEventListener('webkitfullscreenchange', resizeGame);
+    document.addEventListener('mozfullscreenchange', resizeGame);
+    document.addEventListener('MSFullscreenChange', resizeGame);
+    resizeGame();
+
+    // === АУДИО ===
+    function initAudio() {
+        if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+        }
+    }
+
+    function playSound(type) {
+        if (!soundEnabled || !audioCtx) return;
+        
+        if (type === 'success') {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(523.25, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(1046.5, audioCtx.currentTime + 0.1);
+            gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.3);
+        } else if (type === 'error') {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(220, audioCtx.currentTime);
+            osc.frequency.linearRampToValueAtTime(150, audioCtx.currentTime + 0.2);
+            gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.3);
+        } else if (type === 'win') {
+            [523.25, 659.25, 783.99, 1046.50].forEach((freq, i) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.type = 'triangle';
+                osc.frequency.value = freq;
+                const startTime = audioCtx.currentTime + i * 0.12;
+                gain.gain.setValueAtTime(0.2, startTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, startTime + 0.4);
+                osc.start(startTime);
+                osc.stop(startTime + 0.4);
+            });
+        }
+    }
+
+    function toggleSound() {
+        soundEnabled = !soundEnabled;
+        document.getElementById('sound-btn').textContent = soundEnabled ? '🔊' : '🔇';
+    }
+
+    function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen().catch(err => console.log(err));
+        } else {
+            document.exitFullscreen();
+        }
+    }
+
+    // === УТИЛИТЫ ===
+    function shuffleArray(array) {
+        const arr = [...array];
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+
+    function formatWord(text, rule) {
+        if (rule === 'first_a') return text.replace('а', '<span class="highlight">а</span>');
+        if (rule === 'first_e') return text.replace('е', '<span class="highlight">е</span>');
+        if (rule === 'first_i') return text.replace('и', '<span class="highlight">и</span>');
+        if (rule === 'first_o') return text.replace('о', '<span class="highlight">о</span>');
+        if (rule === 'e_yo') {
+            if (text.includes('е')) return text.replace('е', '<span class="highlight">е</span>');
+            if (text.includes('ё')) return text.replace('ё', '<span class="highlight">ё</span>');
+        }
+        return text;
+    }
+
+    function getRandomPhrase(phrases) {
+        return phrases[Math.floor(Math.random() * phrases.length)];
+    }
+
+    // === УПРАВЛЕНИЕ ЭКРАНАМИ ===
+    function showScreen(screenId) {
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('game-screen').classList.add('hidden');
+        document.getElementById('end-screen').classList.add('hidden');
+        document.getElementById(screenId).classList.remove('hidden');
+        
+        if (screenId === 'start-screen' || screenId === 'end-screen') {
+            createSnowfall(screenId);
+        }
+    }
+
+    function createSnowfall(screenId) {
+        const screen = document.getElementById(screenId);
+        screen.querySelectorAll('.snowflake').forEach(el => el.remove());
+        for (let i = 0; i < 30; i++) {
+            const flake = document.createElement('div');
+            flake.className = 'snowflake';
+            flake.style.left = Math.random() * 100 + '%';
+            flake.style.width = flake.style.height = (Math.random() * 8 + 4) + 'px';
+            flake.style.animationDuration = (Math.random() * 5 + 5) + 's';
+            flake.style.animationDelay = Math.random() * 5 + 's';
+            screen.appendChild(flake);
+        }
+    }
+
+    // === ИГРОВАЯ ЛОГИКА ===
+    function startGame() {
+        initAudio();
+        tasks = shuffleArray(rawTasks);
+        currentTaskIndex = 0;
+        score = 0;
+        updateScore();
+        showScreen('game-screen');
+        loadTask();
+    }
+
+    function updateScore() {
+        document.getElementById('score-text').textContent = `${score} / 10`;
+    }
+
+    function loadTask() {
+        if (currentTaskIndex >= 10) {
+            endGame();
+            return;
+        }
+
+        const task = tasks[currentTaskIndex];
+        const optionsContainer = document.getElementById('options-container');
+        const feedbackArea = document.getElementById('feedback-area');
+        const dialogBox = document.getElementById('dialog-box');
+        const dialogText = document.getElementById('dialog-text');
+        const gameElf = document.getElementById('game-elf');
+
+        optionsContainer.innerHTML = '';
+        feedbackArea.classList.remove('visible');
+        document.getElementById('next-btn').style.display = 'none';
+        gameElf.src = 'images/elf.png';
+
+        dialogText.textContent = getRandomPhrase(taskPhrases);
+        dialogBox.classList.add('visible');
+
+        let currentOptions = task.options.map(opt => ({
+            text: opt,
+            isError: (opt === task.error)
+        }));
+        currentOptions = shuffleArray(currentOptions);
+
+        currentOptions.forEach(opt => {
+            const btn = document.createElement('div');
+            btn.className = 'option-card';
+            btn.textContent = opt.text;
+            btn.onclick = () => checkAnswer(opt, btn, task);
+            optionsContainer.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(selectedOption, btnElement, task) {
+        if (btnElement.classList.contains('disabled')) return;
+
+        const dialogBox = document.getElementById('dialog-box');
+        const dialogText = document.getElementById('dialog-text');
+        const gameElf = document.getElementById('game-elf');
+
+        if (selectedOption.isError) {
+            btnElement.classList.add('correct');
+            btnElement.classList.add('disabled');
+            btnElement.textContent = task.correct;
+            
+            document.querySelectorAll('.option-card').forEach(btn => {
+                if (btn !== btnElement) btn.classList.add('disabled');
+            });
+
+            playSound('success');
+            gameElf.src = 'images/elf_happy.png';
+            dialogText.textContent = getRandomPhrase(happyPhrases);
+            dialogBox.classList.add('visible');
+
+            const sparkle = document.getElementById('sparkle');
+            sparkle.classList.remove('animate');
+            void sparkle.offsetWidth;
+            sparkle.classList.add('animate');
+
+            const feedbackArea = document.getElementById('feedback-area');
+            const feedbackText = document.getElementById('feedback-text');
+            const feedbackNote = document.getElementById('feedback-note');
+            
+            feedbackText.innerHTML = `Правильно: ${formatWord(task.correct, task.highlight)}<br>Проверь: ${formatWord(task.check, task.highlight)}`;
+            feedbackNote.textContent = task.note;
+            
+            feedbackArea.classList.add('visible');
+            
+            score++;
+            updateScore();
+
+            const nextBtn = document.getElementById('next-btn');
+            nextBtn.textContent = (currentTaskIndex === 9) ? 'Получить награду' : 'Дальше';
+            nextBtn.style.display = 'inline-block';
+
+        } else {
+            btnElement.classList.add('wrong');
+            playSound('error');
+            gameElf.src = 'images/elf_sad.png';
+            dialogText.textContent = getRandomPhrase(sadPhrases);
+            dialogBox.classList.add('visible');
+
+            setTimeout(() => {
+                btnElement.classList.remove('wrong');
+            }, 600);
+        }
+    }
+
+    function nextTask() {
+        currentTaskIndex++;
+        loadTask();
+    }
+
+    function endGame() {
+        playSound('win');
+        document.getElementById('final-score').textContent = score;
+        showScreen('end-screen');
+    }
+
+    function restartGame() {
+        startGame();
+    }
+
+    function goToStart() {
+        showScreen('start-screen');
+    }
+
+    window.onload = () => {
+        createSnowfall('start-screen');
+    };
+</script>
+
+</body>
+</html>
